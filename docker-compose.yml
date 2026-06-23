@@ -1,0 +1,33 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
+    ports:
+      - "8080:8080"
+
+  api:
+    build: ./StudentPortal.Api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Keycloak__Authority: http://keycloak:8080/realms/student-portal
+      ConnectionStrings__DefaultConnection: Data Source=/app/data/student_portal.db
+      Keycloak__AdminApi__BaseUrl: http://keycloak:8080
+      Keycloak__AdminApi__TokenUrl: http://keycloak:8080/realms/master/protocol/openid-connect/token
+    volumes:
+      - ./data:/app/data   # SQLite file persists here
+    ports:
+      - "5000:5000"
+    depends_on:
+      - keycloak
+
+  web:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
